@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Exercise;
 use App\Models\WorkoutTemplate;
 use App\Models\WorkoutTemplateExercise;
@@ -73,9 +74,10 @@ class WorkoutTemplateController extends Controller
 
     public function create()
     {
+        $categories = Category::where('is_active', true)->orderBy('sort_order')->get();
         $exercises = Exercise::where('is_active', true)->orderBy('name')->get();
 
-        return view('admin.workout_templates.create', compact('exercises'));
+        return view('admin.workout_templates.create', compact('categories', 'exercises'));
     }
 
     public function store(Request $request)
@@ -174,12 +176,12 @@ class WorkoutTemplateController extends Controller
             'notes.max' => 'Ghi chú không vượt quá 255 ký tự.',
         ]);
 
-        $nextOrder = ($workoutTemplate->templateExercises()->max('sort_order') ?? 0) + 1;
+        $nextOrder = ($workoutTemplate->templateExercises()->max('order_index') ?? 0) + 1;
 
         WorkoutTemplateExercise::create([
             'workout_template_id' => $workoutTemplate->id,
             'exercise_id' => $validated['exercise_id'],
-            'sort_order' => $nextOrder,
+            'order_index' => $nextOrder,
             'sets' => $validated['sets'],
             'reps' => $validated['reps'] ?? null,
             'duration_sec' => $validated['duration_sec'] ?? null,
@@ -233,7 +235,7 @@ class WorkoutTemplateController extends Controller
         ]);
 
         $items = WorkoutTemplateExercise::where('workout_template_id', $templateExercise->workout_template_id)
-            ->orderBy('sort_order')
+            ->orderBy('order_index')
             ->orderBy('id')
             ->get()
             ->values();
@@ -249,9 +251,9 @@ class WorkoutTemplateController extends Controller
         }
 
         $swapItem = $items[$targetIndex];
-        $tempOrder = $templateExercise->sort_order;
-        $templateExercise->update(['sort_order' => $swapItem->sort_order]);
-        $swapItem->update(['sort_order' => $tempOrder]);
+        $tempOrder = $templateExercise->order_index;
+        $templateExercise->update(['order_index' => $swapItem->order_index]);
+        $swapItem->update(['order_index' => $tempOrder]);
 
         $this->reindexExercises($templateExercise->workout_template_id);
 
@@ -270,12 +272,12 @@ class WorkoutTemplateController extends Controller
     private function reindexExercises(int $templateId): void
     {
         $items = WorkoutTemplateExercise::where('workout_template_id', $templateId)
-            ->orderBy('sort_order')
+            ->orderBy('order_index')
             ->orderBy('id')
             ->get();
 
         foreach ($items as $idx => $item) {
-            $item->update(['sort_order' => $idx + 1]);
+            $item->update(['order_index' => $idx + 1]);
         }
     }
 }

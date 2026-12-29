@@ -149,7 +149,7 @@
             Thêm bài tập vào giáo án
         </h3>
 
-        <form method="POST" action="{{ route('admin.workout-templates.exercises.store', $workoutTemplate) }}" class="space-y-4">
+        <form method="POST" action="{{ route('admin.workout-template-exercises.store', $workoutTemplate) }}" class="space-y-4">
             @csrf
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">

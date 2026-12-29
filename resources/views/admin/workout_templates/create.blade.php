@@ -101,32 +101,38 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-                <label class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Chọn bài tập (*)</label>
-                <select name="exercises[INDEX][exercise_id]" required
-                        class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#2d4a3e]/20">
-                    <option value="">-- Chọn bài tập từ thư viện --</option>
-                    @foreach ($exercises as $ex)
-                        <option value="{{ $ex->id }}">{{ $ex->name }} ({{ $ex->category->name ?? 'N/A' }})</option>
+                <label class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Danh mục bài tập (*)</label>
+                <select class="category-select w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#2d4a3e]/20">
+                    <option value="">-- Chọn danh mục --</option>
+                    @foreach ($categories as $cat)
+                        <option value="{{ $cat->id }}">{{ $cat->name }}</option>
                     @endforeach
                 </select>
             </div>
+            <div>
+                <label class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Chọn bài tập (*)</label>
+                <select name="exercises[INDEX][exercise_id]" required disabled
+                        class="exercise-select w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#2d4a3e]/20 disabled:bg-gray-100 disabled:text-gray-400">
+                    <option value="">-- Chọn danh mục trước --</option>
+                </select>
+            </div>
+        </div>
 
-            <div class="grid grid-cols-3 gap-2">
-                <div>
-                    <label class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Sets (*)</label>
-                    <input type="number" name="exercises[INDEX][sets]" value="3" min="1" max="20" required
-                           class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#2d4a3e]/20">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Reps</label>
-                    <input type="number" name="exercises[INDEX][reps]" value="10" min="1" max="500"
-                           class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#2d4a3e]/20">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Nghỉ (s)</label>
-                    <input type="number" name="exercises[INDEX][rest_sec]" value="60" min="0" max="600" required
-                           class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#2d4a3e]/20">
-                </div>
+        <div class="grid grid-cols-3 gap-2">
+            <div>
+                <label class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Sets (*)</label>
+                <input type="number" name="exercises[INDEX][sets]" value="3" min="1" max="20" required
+                       class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#2d4a3e]/20">
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Reps</label>
+                <input type="number" name="exercises[INDEX][reps]" value="10" min="1" max="500"
+                       class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#2d4a3e]/20">
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Nghỉ (s)</label>
+                <input type="number" name="exercises[INDEX][rest_sec]" value="60" min="0" max="600" required
+                       class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#2d4a3e]/20">
             </div>
         </div>
 
@@ -139,16 +145,52 @@
 
 <script>
     (function () {
+        const allExercises = @json($exercises->map(fn ($ex) => ['id' => $ex->id, 'name' => $ex->name, 'category_id' => $ex->category_id])->values());
         let exerciseCount = 0;
         const listEl = document.getElementById('exercise-list');
         const templateEl = document.getElementById('exercise-row-template');
         const addBtn = document.getElementById('add-exercise-btn');
+
+        function populateExercises(categorySelect, exerciseSelect) {
+            const categoryId = categorySelect.value;
+            exerciseSelect.innerHTML = '';
+
+            if (!categoryId) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = '-- Chọn danh mục trước --';
+                exerciseSelect.appendChild(opt);
+                exerciseSelect.disabled = true;
+                return;
+            }
+
+            const filtered = allExercises.filter((ex) => String(ex.category_id) === String(categoryId));
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = filtered.length ? '-- Chọn bài tập --' : '-- Danh mục chưa có bài tập --';
+            exerciseSelect.appendChild(placeholder);
+
+            filtered.forEach((ex) => {
+                const opt = document.createElement('option');
+                opt.value = ex.id;
+                opt.textContent = ex.name;
+                exerciseSelect.appendChild(opt);
+            });
+
+            exerciseSelect.disabled = filtered.length === 0;
+        }
 
         function addExerciseRow() {
             const html = templateEl.innerHTML.replace(/INDEX/g, exerciseCount);
             const div = document.createElement('div');
             div.innerHTML = html;
             const node = div.firstElementChild;
+
+            const categorySelect = node.querySelector('.category-select');
+            const exerciseSelect = node.querySelector('.exercise-select');
+            categorySelect.addEventListener('change', function () {
+                populateExercises(categorySelect, exerciseSelect);
+            });
 
             node.querySelector('.remove-btn').addEventListener('click', function () {
                 node.remove();
